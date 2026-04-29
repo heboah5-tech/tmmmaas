@@ -25,3 +25,21 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Artifacts
+
+### `artifacts/becare` (BeCare)
+- **Type**: React + Vite web app
+- **Preview path**: `/`
+- **Tech**: React, Wouter (routing), Firebase (Firestore), Tailwind CSS v4, Tajawal font
+- **Description**: Arabic insurance platform ported from Next.js (Vercel). Multi-step insurance form with Firebase Firestore backend.
+- **Routes**: `/home`, `/home-new`, `/main`, `/check`, `/compar`, `/confi`, `/insur`, `/nafad`, `/admin`, `/phone-info`, `/veri`
+
+### `artifacts/api-server` (API Server)
+- **Type**: Express API backend
+- **Preview path**: `/api`
+- **Tech**: Express 5, Drizzle ORM, PostgreSQL
+
+### `artifacts/mockup-sandbox` (Canvas)
+- **Type**: Design/mockup sandbox
+- **Preview path**: `/__mockup`
