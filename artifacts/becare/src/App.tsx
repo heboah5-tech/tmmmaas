@@ -22,10 +22,10 @@ import SiteLayout from "@/components/site-layout";
 
 const queryClient = new QueryClient();
 
-function RootRedirect() {
+function HomeNewRedirect() {
   const [, navigate] = useLocation();
   useEffect(() => {
-    navigate("/home");
+    navigate("/", { replace: true });
   }, [navigate]);
   return null;
 }
@@ -34,9 +34,9 @@ function Router() {
   return (
     <SiteLayout>
       <Switch>
-        <Route path="/" component={RootRedirect} />
+        <Route path="/" component={HomeNewPage} />
         <Route path="/home" component={HomePage} />
-        <Route path="/home-new" component={HomeNewPage} />
+        <Route path="/home-new" component={HomeNewRedirect} />
         <Route path="/main" component={MainPage} />
         <Route path="/check" component={CheckPage} />
         <Route path="/compar" component={ComparPage} />
