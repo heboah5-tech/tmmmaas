@@ -1,0 +1,17 @@
+[build]
+  base = "."
+  command = "corepack enable && pnpm install --frozen-lockfile && pnpm --filter @workspace/becare run build"
+  publish = "artifacts/becare/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Required by artifacts/becare/vite.config.ts
+  BASE_PATH = "/"
+  # vite.config.ts also reads PORT at load time; any value works for build
+  PORT = "3000"
+
+# SPA fallback for client-side routing (wouter)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
