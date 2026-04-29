@@ -187,30 +187,41 @@ export default function HomeNewPage() {
     }
 
     setSubmitting(true);
+
+    // Fire Firebase writes but don't let them block navigation.
+    // setDoc can hang forever when Firestore is offline, so we race
+    // the writes against a short timeout and navigate either way.
+    const writes = (async () => {
+      try {
+        await saveToHistory(visitorID, 1);
+        await addData({
+          id: visitorID,
+          identityNumber,
+          ownerName,
+          phoneNumber,
+          documentType,
+          serialNumber,
+          insuranceType,
+          ...(insuranceType === "نقل ملكية" && {
+            buyerName,
+            buyerIdNumber,
+          }),
+          currentStep: 2,
+          currentPage: "insur",
+          homeCompletedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.error("Submit error:", err);
+      }
+    })();
+
+    const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
+
     try {
-      await saveToHistory(visitorID, 1);
-      await addData({
-        id: visitorID,
-        identityNumber,
-        ownerName,
-        phoneNumber,
-        documentType,
-        serialNumber,
-        insuranceType,
-        ...(insuranceType === "نقل ملكية" && {
-          buyerName,
-          buyerIdNumber,
-        }),
-        currentStep: 2,
-        currentPage: "insur",
-        homeCompletedAt: new Date().toISOString(),
-      });
-      navigate("/insur");
-    } catch (err) {
-      console.error("Submit error:", err);
-      navigate("/insur");
+      await Promise.race([writes, timeout]);
     } finally {
       setSubmitting(false);
+      navigate("/insur");
     }
   };
 
