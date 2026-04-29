@@ -237,7 +237,7 @@ export default function HomeNewPage() {
   return (
     <div dir="rtl">
       <section
-        className="relative bg-primary min-h-[600px] flex flex-col justify-center overflow-hidden"
+        className="relative bg-primary min-h-[500px] sm:min-h-[600px] flex flex-col justify-center overflow-hidden"
         dir="rtl"
       >
         {/* Background Pattern Elements */}
@@ -274,12 +274,12 @@ export default function HomeNewPage() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="relative z-10 w-full max-w-6xl mx-auto px-4 pt-16 pb-12 flex flex-col items-center"
+          className="relative z-10 w-full max-w-6xl mx-auto px-4 pt-10 sm:pt-16 pb-8 sm:pb-12 flex flex-col items-center"
         >
-          <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-primary-foreground text-center mb-6 leading-tight drop-shadow-md">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-extrabold text-primary-foreground text-center mb-4 sm:mb-6 leading-tight drop-shadow-md px-2">
             المنصة الأذكى لمقارنة عروض تأمين السيارات في السعودية
           </h1>
-          <p className="text-primary-foreground/90 text-center text-base md:text-xl mb-12 max-w-3xl mx-auto font-medium drop-shadow-sm">
+          <p className="text-primary-foreground/90 text-center text-sm sm:text-base md:text-xl mb-8 sm:mb-12 max-w-3xl mx-auto font-medium drop-shadow-sm px-2">
             المنصة الأذكى لمقارنة عروض أكثر من 20 شركة تأمين. احصل على أرخص
             تأمين سيارات مع إصدار فوري وربط مباشر بنجم.
           </p>
@@ -296,18 +296,18 @@ export default function HomeNewPage() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex flex-col items-center justify-center gap-2 py-4 px-4 min-w-[110px] flex-1 transition-all duration-300 relative ${
+                    className={`flex flex-col items-center justify-center gap-1.5 sm:gap-2 py-3 sm:py-4 px-2 sm:px-4 min-w-[80px] sm:min-w-[110px] flex-1 transition-all duration-300 relative ${
                       isActive
                         ? "text-primary bg-card"
                         : "text-muted-foreground hover:text-foreground hover:bg-card/50"
                     }`}
                   >
                     <Icon
-                      className={`w-7 h-7 ${
+                      className={`w-5 h-5 sm:w-7 sm:h-7 ${
                         isActive ? "animate-[fa-bounce_2s_ease-in-out]" : ""
                       }`}
                     />
-                    <span className="font-bold text-sm whitespace-nowrap">
+                    <span className="font-bold text-[11px] sm:text-sm whitespace-nowrap">
                       {tab.labelAr}
                     </span>
                     {isActive && (
@@ -324,10 +324,10 @@ export default function HomeNewPage() {
             {/* Form Body */}
             <form
               onSubmit={handleSubmit}
-              className="p-6 md:p-8 space-y-6"
+              className="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6"
               dir="rtl"
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 md:gap-8">
                 {/* Right Column (RTL) */}
                 <div className="space-y-5">
                   <div>
@@ -554,17 +554,17 @@ export default function HomeNewPage() {
               </div>
 
               {/* Bottom Row: Captcha & Action */}
-              <div className="flex flex-col md:flex-row gap-6 items-stretch md:items-end justify-between pt-6 border-t border-border/50">
+              <div className="flex flex-col md:flex-row gap-5 sm:gap-6 items-stretch md:items-end justify-between pt-5 sm:pt-6 border-t border-border/50">
                 <div className="w-full md:w-auto flex-1 max-w-md">
-                  <div className="flex items-center gap-3 bg-muted/30 p-2 rounded-xl border border-border/50">
+                  <div className="flex items-center gap-2 sm:gap-3 bg-muted/30 p-2 rounded-xl border border-border/50">
                     <div
-                      className="flex items-center gap-1 bg-background px-3 py-2 rounded-lg shadow-sm"
+                      className="flex items-center gap-1 bg-background px-2 sm:px-3 py-2 rounded-lg shadow-sm flex-shrink-0"
                       dir="ltr"
                     >
                       {captchaCode.split("").map((digit, index) => (
                         <span
                           key={index}
-                          className={`text-2xl font-bold select-none ${
+                          className={`text-lg sm:text-2xl font-bold select-none ${
                             index === 0
                               ? "text-yellow-500"
                               : index === 1
@@ -581,7 +581,7 @@ export default function HomeNewPage() {
                     <button
                       type="button"
                       onClick={refreshCaptcha}
-                      className="text-muted-foreground hover:text-primary hover:rotate-180 transition-all duration-300 p-2"
+                      className="text-muted-foreground hover:text-primary hover:rotate-180 transition-all duration-300 p-1.5 sm:p-2 flex-shrink-0"
                       title="تحديث رمز التحقق"
                     >
                       <RefreshCw className="w-5 h-5" />
@@ -595,7 +595,7 @@ export default function HomeNewPage() {
                         setCaptchaError(false);
                       }}
                       required
-                      className={`border-2 rounded-lg px-3 py-2 text-base w-32 flex-1 bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-center ${
+                      className={`border-2 rounded-lg px-2 sm:px-3 py-2 text-sm sm:text-base w-20 sm:w-32 min-w-0 flex-1 bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-center ${
                         captchaError
                           ? "border-destructive"
                           : "border-border/80"
@@ -633,7 +633,7 @@ export default function HomeNewPage() {
                 <div className="w-full md:w-auto flex-shrink-0">
                   <button
                     type="submit"
-                    className="relative overflow-hidden bg-yellow-400 text-primary font-extrabold text-lg px-12 py-4 rounded-xl shadow-[0_8px_20px_-8px_rgba(234,179,8,0.5)] hover:shadow-[0_12px_24px_-8px_rgba(234,179,8,0.6)] hover:-translate-y-1 transition-all duration-300 w-full md:w-auto flex items-center justify-center gap-2 group hover:bg-yellow-500"
+                    className="relative overflow-hidden bg-yellow-400 text-primary font-extrabold text-base sm:text-lg px-8 sm:px-12 py-3.5 sm:py-4 rounded-xl shadow-[0_8px_20px_-8px_rgba(234,179,8,0.5)] hover:shadow-[0_12px_24px_-8px_rgba(234,179,8,0.6)] hover:-translate-y-1 transition-all duration-300 w-full md:w-auto flex items-center justify-center gap-2 group hover:bg-yellow-500"
                   >
                     <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2.5s_ease-in-out_infinite] bg-[length:200%_100%]" />
                     <span className="relative z-10">إظهار العروض</span>
@@ -646,21 +646,21 @@ export default function HomeNewPage() {
       </section>
 
       {/* Floating Action Buttons */}
-      <div className="fixed right-6 bottom-6 z-40 flex flex-col gap-3">
+      <div className="fixed right-3 sm:right-6 bottom-3 sm:bottom-6 z-40 flex flex-col gap-2 sm:gap-3">
         <button
           type="button"
-          className="w-14 h-14 bg-yellow-400 text-primary rounded-full flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-110 hover:-translate-y-1 transition-all duration-300 hover:bg-yellow-500"
+          className="w-12 h-12 sm:w-14 sm:h-14 bg-yellow-400 text-primary rounded-full flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-110 hover:-translate-y-1 transition-all duration-300 hover:bg-yellow-500"
           title="راسلنا"
         >
-          <MessageCircle className="w-6 h-6" />
+          <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
         <button
           type="button"
-          className="w-14 h-14 bg-card text-card-foreground border border-border/80 rounded-full flex items-center justify-center shadow-md hover:shadow-xl hover:bg-primary hover:text-primary-foreground hover:border-primary hover:scale-110 hover:-translate-y-1 transition-all duration-300"
+          className="w-12 h-12 sm:w-14 sm:h-14 bg-card text-card-foreground border border-border/80 rounded-full flex items-center justify-center shadow-md hover:shadow-xl hover:bg-primary hover:text-primary-foreground hover:border-primary hover:scale-110 hover:-translate-y-1 transition-all duration-300"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           title="بداية الصفحة"
         >
-          <ArrowUp className="w-6 h-6" />
+          <ArrowUp className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
       </div>
     </div>

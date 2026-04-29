@@ -3,8 +3,8 @@ export default function SiteFooter() {
   return (
     <footer className="bg-foreground text-background" dir="rtl">
       {/* Main Footer */}
-      <div className="max-w-5xl mx-auto px-4 py-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
+      <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 sm:gap-8">
           {/* Brand Column */}
           <div className="lg:col-span-1 flex flex-col gap-4">
             <img
