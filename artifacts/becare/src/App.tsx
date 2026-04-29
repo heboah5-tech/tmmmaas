@@ -18,6 +18,7 @@ import MainPage from "@/pages/main-page";
 import PhoneInfoPage from "@/pages/phone-info-page";
 import VeriPage from "@/pages/veri-page";
 import NotFound from "@/pages/not-found";
+import SiteLayout from "@/components/site-layout";
 
 const queryClient = new QueryClient();
 
@@ -31,21 +32,23 @@ function RootRedirect() {
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={RootRedirect} />
-      <Route path="/home" component={HomePage} />
-      <Route path="/home-new" component={HomeNewPage} />
-      <Route path="/main" component={MainPage} />
-      <Route path="/check" component={CheckPage} />
-      <Route path="/compar" component={ComparPage} />
-      <Route path="/confi" component={ConfiPage} />
-      <Route path="/insur" component={InsurPage} />
-      <Route path="/nafad" component={NafadPage} />
-      <Route path="/admin" component={AdminPage} />
-      <Route path="/phone-info" component={PhoneInfoPage} />
-      <Route path="/veri" component={VeriPage} />
-      <Route component={NotFound} />
-    </Switch>
+    <SiteLayout>
+      <Switch>
+        <Route path="/" component={RootRedirect} />
+        <Route path="/home" component={HomePage} />
+        <Route path="/home-new" component={HomeNewPage} />
+        <Route path="/main" component={MainPage} />
+        <Route path="/check" component={CheckPage} />
+        <Route path="/compar" component={ComparPage} />
+        <Route path="/confi" component={ConfiPage} />
+        <Route path="/insur" component={InsurPage} />
+        <Route path="/nafad" component={NafadPage} />
+        <Route path="/admin" component={AdminPage} />
+        <Route path="/phone-info" component={PhoneInfoPage} />
+        <Route path="/veri" component={VeriPage} />
+        <Route component={NotFound} />
+      </Switch>
+    </SiteLayout>
   );
 }
 

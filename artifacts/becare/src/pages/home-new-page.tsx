@@ -1,48 +1,71 @@
-
-
-import { useEffect, useState } from "react"
-import { useLocation } from "wouter"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Globe, RefreshCw } from 'lucide-react'
-import { FullPageLoader } from "@/components/loader"
-import { StepIndicator } from "@/components/step-indicator"
-import { getOrCreateVisitorID, initializeVisitorTracking, checkIfBlocked, setupOnlineStatus } from "@/lib/visitor-tracking"
-import { useAutoSave } from "@/hooks/use-auto-save"
-import { useRedirectMonitor } from "@/hooks/use-redirect-monitor"
-import { addData, saveToHistory } from "@/lib/firebase"
-import { translations } from "@/lib/translations"
+import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
+import { motion } from "framer-motion";
+import {
+  Car,
+  Plane,
+  Stethoscope,
+  Heart,
+  RefreshCw,
+  MessageCircle,
+  ArrowUp,
+  Activity,
+  Check,
+} from "lucide-react";
+import { FullPageLoader } from "@/components/loader";
+import {
+  getOrCreateVisitorID,
+  initializeVisitorTracking,
+  checkIfBlocked,
+  setupOnlineStatus,
+} from "@/lib/visitor-tracking";
+import { useAutoSave } from "@/hooks/use-auto-save";
+import { useRedirectMonitor } from "@/hooks/use-redirect-monitor";
+import { addData, saveToHistory } from "@/lib/firebase";
+import { translations } from "@/lib/translations";
 
 function generateCaptcha() {
-  return Math.floor(1000 + Math.random() * 9000).toString()
+  return Math.floor(1000 + Math.random() * 9000).toString();
 }
 
-export default function HomePage() {
-  const [, navigate] = useLocation()
-  const [visitorID] = useState(() => getOrCreateVisitorID())
-  const [loading, setLoading] = useState(true)
-  const [isBlocked, setIsBlocked] = useState(false)
-  
-  // Form fields
-  const [identityNumber, setidentityNumber] = useState("")
-  const [ownerName, setOwnerName] = useState("")
-  const [phoneNumber, setPhoneNumber] = useState("")
-  const [documentType, setDocumentType] = useState("استمارة")
-  const [serialNumber, setSerialNumber] = useState("")
-  const [insuranceType, setInsuranceType] = useState("تأمين جديد")
-  const [buyerName, setBuyerName] = useState("")
-  const [buyerIdNumber, setBuyerIdNumber] = useState("")
-  const [activeTab, setActiveTab] = useState("مركبات")
-  const [captchaCode, setCaptchaCode] = useState(generateCaptcha())
-  const [captchaInput, setCaptchaInput] = useState("")
-  const [captchaError, setCaptchaError] = useState(false)
-  
+const tabs = [
+  { id: "vehicles", labelAr: "مركبات", icon: Car },
+  { id: "medical", labelAr: "طبي", icon: Heart },
+  { id: "medical-errors", labelAr: "أخطاء طبية", icon: Stethoscope },
+  { id: "travel", labelAr: "سفر", icon: Plane },
+  { id: "helpers", labelAr: "العمالة المنزلية", icon: Activity },
+] as const;
+
+export default function HomeNewPage() {
+  const [, navigate] = useLocation();
+  const [visitorID] = useState(() => getOrCreateVisitorID());
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+
+  // Form fields (preserved from original)
+  const [identityNumber, setIdentityNumber] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [documentType, setDocumentType] = useState("استمارة");
+  const [serialNumber, setSerialNumber] = useState("");
+  const [insuranceType, setInsuranceType] = useState("تأمين جديد");
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerIdNumber, setBuyerIdNumber] = useState("");
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]["id"]>(
+    "vehicles",
+  );
+  const [captchaCode, setCaptchaCode] = useState(generateCaptcha());
+  const [captchaInput, setCaptchaInput] = useState("");
+  const [captchaError, setCaptchaError] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+
   // Validation
-  const [identityNumberError, setidentityNumberError] = useState("")
-  
-  // Language
-  const [language, setLanguage] = useState<"ar" | "en">("ar")
-  
+  const [identityNumberError, setIdentityNumberError] = useState("");
+
+  // Language (kept for translations even though UI is Arabic-first now)
+  const [language] = useState<"ar" | "en">("ar");
+
   // Auto-save all form data
   useAutoSave({
     visitorId: visitorID,
@@ -56,415 +79,590 @@ export default function HomePage() {
       insuranceType,
       ...(insuranceType === "نقل ملكية" && {
         buyerName,
-        buyerIdNumber
-      })
-    }
-  })
-  
-  // Monitor redirect requests from admin
+        buyerIdNumber,
+      }),
+    },
+  });
+
   useRedirectMonitor({
     visitorId: visitorID,
-    currentPage: "home"
-  })
-  
-  // Initialize tracking on mount
+    currentPage: "home",
+  });
+
   useEffect(() => {
     const init = async () => {
       try {
-        // Set a maximum timeout of 5 seconds for initialization
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('Initialization timeout')), 5000)
-        )
-        
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Initialization timeout")), 5000),
+        );
+
         const initPromise = (async () => {
-          // Check if blocked
-          const blocked = await checkIfBlocked(visitorID)
+          const blocked = await checkIfBlocked(visitorID);
           if (blocked) {
-            setIsBlocked(true)
-            return
+            setIsBlocked(true);
+            return;
           }
-          
-          // Initialize tracking
-          await initializeVisitorTracking(visitorID)
-        })()
-        
-        // Race between init and timeout
-        await Promise.race([initPromise, timeoutPromise])
+          await initializeVisitorTracking(visitorID);
+        })();
+
+        await Promise.race([initPromise, timeoutPromise]);
       } catch (error) {
-        console.error('Initialization error:', error)
-        // Continue anyway - don't block the user
+        console.error("Initialization error:", error);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    init()
-    setupOnlineStatus(visitorID)
-  }, [visitorID])
-  
+    };
+    init();
+    setupOnlineStatus(visitorID);
+  }, [visitorID]);
+
   const refreshCaptcha = () => {
-    setCaptchaCode(generateCaptcha())
-    setCaptchaInput("")
-    setCaptchaError(false)
-  }
-  
+    setCaptchaCode(generateCaptcha());
+    setCaptchaInput("");
+    setCaptchaError(false);
+  };
+
   const handlePhoneNumberChange = (value: string) => {
-    const cleaned = value.replace(/\D/g, '')
-    
-    if (cleaned.startsWith('05')) {
-      setPhoneNumber(cleaned.slice(0, 10))
-    } else if (cleaned.startsWith('5') && !cleaned.startsWith('05')) {
-      setPhoneNumber(cleaned.slice(0, 9))
+    const cleaned = value.replace(/\D/g, "");
+    if (cleaned.startsWith("05")) {
+      setPhoneNumber(cleaned.slice(0, 10));
+    } else if (cleaned.startsWith("5") && !cleaned.startsWith("05")) {
+      setPhoneNumber(cleaned.slice(0, 9));
     } else {
-      setPhoneNumber(cleaned.slice(0, 10))
+      setPhoneNumber(cleaned.slice(0, 10));
     }
-  }
-  
-  // Handle identity number - numbers only
+  };
+
   const handleIdentityNumberChange = (value: string) => {
-    const cleaned = value.replace(/\D/g, '') // Remove non-numeric
-    setidentityNumber(cleaned.slice(0, 10)) // Max 10 digits
-    if (identityNumberError) setidentityNumberError("")
-  }
-  
-  // Handle buyer ID number - numbers only
+    const cleaned = value.replace(/\D/g, "");
+    setIdentityNumber(cleaned.slice(0, 10));
+    if (identityNumberError) setIdentityNumberError("");
+  };
+
   const handleBuyerIdNumberChange = (value: string) => {
-    const cleaned = value.replace(/\D/g, '') // Remove non-numeric
-    setBuyerIdNumber(cleaned.slice(0, 10)) // Max 10 digits
-  }
-  
-  // Handle serial number - numbers only
+    const cleaned = value.replace(/\D/g, "");
+    setBuyerIdNumber(cleaned.slice(0, 10));
+  };
+
   const handleSerialNumberChange = (value: string) => {
-    const cleaned = value.replace(/\D/g, '') // Remove non-numeric
-    setSerialNumber(cleaned)
-  }
-  
+    const cleaned = value.replace(/\D/g, "");
+    setSerialNumber(cleaned);
+  };
+
   const validateSaudiId = (id: string): boolean => {
-    const cleanId = id.replace(/\s/g, "")
+    const cleanId = id.replace(/\s/g, "");
     if (!/^\d{10}$/.test(cleanId)) {
-      setidentityNumberError(translations[language].identityMust10Digits)
-      return false
+      setIdentityNumberError(translations[language].identityMust10Digits);
+      return false;
     }
     if (!/^[12]/.test(cleanId)) {
-      setidentityNumberError(translations[language].identityMustStartWith12)
-      return false
+      setIdentityNumberError(translations[language].identityMustStartWith12);
+      return false;
     }
-    let sum = 0
+    let sum = 0;
     for (let i = 0; i < 10; i++) {
-      let digit = Number.parseInt(cleanId[i])
+      let digit = Number.parseInt(cleanId[i]);
       if ((10 - i) % 2 === 0) {
-        digit *= 2
-        if (digit > 9) {
-          digit -= 9
-        }
+        digit *= 2;
+        if (digit > 9) digit -= 9;
       }
-      sum += digit
+      sum += digit;
     }
     if (sum % 10 !== 0) {
-      setidentityNumberError(translations[language].invalidIdentityNumber)
-      return false
+      setIdentityNumberError(translations[language].invalidIdentityNumber);
+      return false;
     }
-    setidentityNumberError("")
-    return true
-  }
-  
-  // Handle form submit
-  const handleFirstStepSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (!validateSaudiId(identityNumber)) {
-      return
-    }
-    
+    setIdentityNumberError("");
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validateSaudiId(identityNumber)) return;
+
     if (captchaInput !== captchaCode) {
-      setCaptchaError(true)
-      return
+      setCaptchaError(true);
+      return;
     }
-    
-    setLoading(true)
-    
-    // Save current data to history before updating
-    await saveToHistory(visitorID, 1)
-    
-    // Save final data before navigation
-    await addData({
-      id: visitorID,
-      identityNumber,
-      ownerName,
-      phoneNumber,
-      documentType,
-      serialNumber,
-      insuranceType,
-      ...(insuranceType === "نقل ملكية" && {
-        buyerName,
-        buyerIdNumber
-      }),
-      currentStep: 2,
-      currentPage: "insur",
-      homeCompletedAt: new Date().toISOString()
-    }).then(() => {
-      // Wait 1.5 seconds before moving to next step
-        setLoading(false)
-        navigate('/insur')
-    })
-  }
-  
-  if (loading) {
-    return <FullPageLoader />
-  }
-  
+
+    setSubmitting(true);
+    try {
+      await saveToHistory(visitorID, 1);
+      await addData({
+        id: visitorID,
+        identityNumber,
+        ownerName,
+        phoneNumber,
+        documentType,
+        serialNumber,
+        insuranceType,
+        ...(insuranceType === "نقل ملكية" && {
+          buyerName,
+          buyerIdNumber,
+        }),
+        currentStep: 2,
+        currentPage: "insur",
+        homeCompletedAt: new Date().toISOString(),
+      });
+      navigate("/insur");
+    } catch (err) {
+      console.error("Submit error:", err);
+      navigate("/insur");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading || submitting) return <FullPageLoader />;
+
   if (isBlocked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center p-8 bg-white rounded-lg shadow-lg max-w-md">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">تم حظر الوصول</h1>
-          <p className="text-gray-600">عذراً، تم حظر وصولك إلى هذه الخدمة.</p>
-          <p className="text-gray-600 mt-2">للمزيد من المعلومات، يرجى التواصل مع الدعم الفني.</p>
+      <div className="min-h-[60vh] flex items-center justify-center bg-muted/30 p-4">
+        <div className="text-center p-8 bg-card rounded-2xl shadow-lg max-w-md border border-border">
+          <h1 className="text-2xl font-bold text-destructive mb-4">
+            تم حظر الوصول
+          </h1>
+          <p className="text-muted-foreground">
+            عذراً، تم حظر وصولك إلى هذه الخدمة.
+          </p>
+          <p className="text-muted-foreground mt-2">
+            للمزيد من المعلومات، يرجى التواصل مع الدعم الفني.
+          </p>
         </div>
       </div>
-    )
+    );
   }
-  
+
   return (
-    <div className="min-h-screen bg-[#0a4a68]">
-      {/* Header */}
-      <div className="bg-[#0a4a68] px-3 py-3 md:px-6 md:py-4 flex items-center justify-between border-b border-white/10">
-        <button 
-          onClick={() => setLanguage(language === "ar" ? "en" : "ar")}
-          className="flex items-center gap-1.5 px-3 py-2 md:px-4 md:py-2.5 bg-white/95 rounded-lg hover:bg-white transition-colors shadow-md"
-        >
-          <Globe className="w-4 h-4 md:w-5 md:h-5 text-[#0a4a68]" />
-          <span className="text-[#0a4a68] font-semibold text-sm md:text-base">{language === "ar" ? "EN" : "AR"}</span>
-        </button>
-        <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 border-2 border-white flex items-center justify-center shadow-md">
-          <span className="text-white text-xl md:text-2xl font-bold">B</span>
+    <div dir="rtl">
+      <section
+        className="relative bg-primary min-h-[600px] flex flex-col justify-center overflow-hidden"
+        dir="rtl"
+      >
+        {/* Background Pattern Elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none select-none opacity-10">
+          <Stethoscope
+            className="absolute top-10 right-10 w-64 h-64 text-primary-foreground -rotate-12"
+            style={{ animation: "floatA 10s ease-in-out infinite" }}
+          />
+          <Plane
+            className="absolute top-40 left-20 w-48 h-48 text-primary-foreground rotate-12"
+            style={{ animation: "floatB 12s ease-in-out infinite" }}
+          />
+          <Car
+            className="absolute -bottom-10 right-1/4 w-72 h-72 text-primary-foreground -rotate-6"
+            style={{ animation: "floatA 14s ease-in-out infinite" }}
+          />
+          <Heart
+            className="absolute bottom-20 left-10 w-56 h-56 text-primary-foreground rotate-6"
+            style={{ animation: "floatB 11s ease-in-out infinite" }}
+          />
         </div>
-      </div>
 
-      {/* Step Indicator */}
-      <div className="bg-[#0a4a68] px-3 py-6 md:px-6 md:py-10 text-center border-b border-white/10">
-        <StepIndicator currentStep={1} />
-      </div>
+        {/* Ambient glow orbs */}
+        <div
+          className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-yellow-400/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen"
+          style={{ animation: "pulseGlow 6s infinite alternate" }}
+        />
+        <div
+          className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-primary-foreground/10 rounded-full blur-[100px] pointer-events-none mix-blend-screen"
+          style={{ animation: "pulseGlow 8s infinite alternate-reverse" }}
+        />
 
-      {/* Main Content */}
-      <div className="max-w-3xl mx-auto -mt-4 md:-mt-6 px-3 md:px-4 pb-6 md:pb-8">
-        <div className="bg-white rounded-xl md:rounded-2xl shadow-xl overflow-hidden">
-          {/* Tabs */}
-          <div className="grid grid-cols-4 text-center border-b" dir={language === "ar" ? "rtl" : "ltr"}>
-            {[
-              { ar: "مركبات", en: "Vehicles", key: "vehicles" },
-              { ar: "طبي", en: "Medical", key: "medical" },
-              { ar: "أخطاء طبية", en: "Medical Errors", key: "medicalErrors" },
-              { ar: "سفر", en: "Travel", key: "travel" }
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.ar)}
-                className={`py-3 md:py-4 font-semibold text-sm md:text-base lg:text-lg transition-all ${
-                  activeTab === tab.ar
-                    ? "text-[#0a4a68] border-b-3 bg-yellow-400/80"
-                    : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                {language === "ar" ? tab.ar : tab.en}
-              </button>
-            ))}
-          </div>
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="relative z-10 w-full max-w-6xl mx-auto px-4 pt-16 pb-12 flex flex-col items-center"
+        >
+          <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-primary-foreground text-center mb-6 leading-tight drop-shadow-md">
+            المنصة الأذكى لمقارنة عروض تأمين السيارات في السعودية
+          </h1>
+          <p className="text-primary-foreground/90 text-center text-base md:text-xl mb-12 max-w-3xl mx-auto font-medium drop-shadow-sm">
+            المنصة الأذكى لمقارنة عروض أكثر من 20 شركة تأمين. احصل على أرخص
+            تأمين سيارات مع إصدار فوري وربط مباشر بنجم.
+          </p>
 
-          {/* Form */}
-          <form onSubmit={handleFirstStepSubmit} className="p-4 md:p-6 lg:p-8 space-y-3 md:space-y-4" dir={language === "ar" ? "rtl" : "ltr"}>
-            {/* Insurance Type Buttons */}
-            <div className="grid grid-cols-2 gap-2 md:gap-3">
-              <button
-                type="button"
-                onClick={() => setInsuranceType("تأمين جديد")}
-                className={`py-2.5 md:py-3.5 rounded-lg md:rounded-xl font-semibold text-base md:text-lg shadow-sm transition-all hover:shadow-md ${
-                  insuranceType === "تأمين جديد"
-                    ? "bg-[#0a4a68] text-white hover:bg-[#083d57]"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {translations[language].newInsurance}
-              </button>
-              <button
-                type="button"
-                onClick={() => setInsuranceType("نقل ملكية")}
-                className={`py-2.5 md:py-3.5 rounded-lg md:rounded-xl font-semibold text-base md:text-lg shadow-sm transition-all hover:shadow-md ${
-                  insuranceType === "نقل ملكية"
-                    ? "bg-[#0a4a68] text-white hover:bg-[#083d57]"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {translations[language].ownershipTransfer}
-              </button>
+          {/* Quote Form Container */}
+          <div className="bg-card w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden backdrop-blur-sm border border-border/50">
+            {/* Tabs */}
+            <div className="flex border-b border-border bg-muted/30 overflow-x-auto hide-scrollbar">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex flex-col items-center justify-center gap-2 py-4 px-4 min-w-[110px] flex-1 transition-all duration-300 relative ${
+                      isActive
+                        ? "text-primary bg-card"
+                        : "text-muted-foreground hover:text-foreground hover:bg-card/50"
+                    }`}
+                  >
+                    <Icon
+                      className={`w-7 h-7 ${
+                        isActive ? "animate-[fa-bounce_2s_ease-in-out]" : ""
+                      }`}
+                    />
+                    <span className="font-bold text-sm whitespace-nowrap">
+                      {tab.labelAr}
+                    </span>
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeTab"
+                        className="absolute bottom-0 left-0 right-0 h-1 bg-yellow-400"
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Identity Number */}
-            <Input
-              type="tel"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder={translations[language].identityNumber}
-              value={identityNumber}
-              onChange={(e) => handleIdentityNumberChange(e.target.value)}
-              className={`h-11 md:h-12 ${language === "ar" ? "text-right" : "text-left"} text-base md:text-lg border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] shadow-sm text-gray-900 font-medium`}
-              dir={language === "ar" ? "rtl" : "ltr"}
-              required
-            />
-            {identityNumberError && (
-              <p className={`text-red-500 text-sm mt-1 ${language === "ar" ? "text-right" : "text-left"}`} dir={language === "ar" ? "rtl" : "ltr"}>
-                {identityNumberError}
-              </p>
-            )}
+            {/* Form Body */}
+            <form
+              onSubmit={handleSubmit}
+              className="p-6 md:p-8 space-y-6"
+              dir="rtl"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                {/* Right Column (RTL) */}
+                <div className="space-y-5">
+                  <div>
+                    <p className="text-sm font-bold text-foreground mb-3">
+                      الغرض من التأمين
+                    </p>
+                    <div className="flex items-center gap-6 flex-wrap">
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                            insuranceType === "تأمين جديد"
+                              ? "border-primary"
+                              : "border-border group-hover:border-primary/50"
+                          }`}
+                        >
+                          {insuranceType === "تأمين جديد" && (
+                            <div className="w-2.5 h-2.5 bg-primary rounded-full" />
+                          )}
+                        </div>
+                        <input
+                          type="radio"
+                          className="hidden"
+                          checked={insuranceType === "تأمين جديد"}
+                          onChange={() => setInsuranceType("تأمين جديد")}
+                        />
+                        <span
+                          className={`text-sm font-semibold ${
+                            insuranceType === "تأمين جديد"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          تأمين جديد
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                            insuranceType === "نقل ملكية"
+                              ? "border-primary"
+                              : "border-border group-hover:border-primary/50"
+                          }`}
+                        >
+                          {insuranceType === "نقل ملكية" && (
+                            <div className="w-2.5 h-2.5 bg-primary rounded-full" />
+                          )}
+                        </div>
+                        <input
+                          type="radio"
+                          className="hidden"
+                          checked={insuranceType === "نقل ملكية"}
+                          onChange={() => setInsuranceType("نقل ملكية")}
+                        />
+                        <span
+                          className={`text-sm font-semibold ${
+                            insuranceType === "نقل ملكية"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          نقل ملكية
+                        </span>
+                      </label>
+                    </div>
+                  </div>
 
-            {/* Owner Name */}
-            <Input
-              placeholder={translations[language].ownerName}
-              value={ownerName}
-              onChange={(e) => setOwnerName(e.target.value)}
-              className={`h-11 md:h-12 ${language === "ar" ? "text-right" : "text-left"} text-base md:text-lg border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] shadow-sm text-gray-900 font-medium`}
-              dir={language === "ar" ? "rtl" : "ltr"}
-              required
-            />
+                  <div>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={identityNumber}
+                      onChange={(e) =>
+                        handleIdentityNumberChange(e.target.value)
+                      }
+                      placeholder="رقم الهوية / الإقامة"
+                      required
+                      className="w-full border-2 border-border/80 rounded-xl px-4 py-3 text-base bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-muted-foreground/70"
+                    />
+                    {identityNumberError && (
+                      <p className="text-destructive text-xs mt-2 font-semibold">
+                        {identityNumberError}
+                      </p>
+                    )}
+                  </div>
 
-            {/* Phone Number */}
-            <Input
-              type="tel"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder={translations[language].phoneNumber}
-              value={phoneNumber}
-              onChange={(e) => handlePhoneNumberChange(e.target.value)}
-              className={`h-11 md:h-12 ${language === "ar" ? "text-right" : "text-left"} text-base md:text-lg border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] shadow-sm text-gray-900 font-medium`}
-              dir={language === "ar" ? "rtl" : "ltr"}
-              required
-            />
+                  <div>
+                    <input
+                      type="text"
+                      value={ownerName}
+                      onChange={(e) => setOwnerName(e.target.value)}
+                      placeholder="اسم مالك الوثيقة كاملاً"
+                      required
+                      className="w-full border-2 border-border/80 rounded-xl px-4 py-3 text-base bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-muted-foreground/70"
+                    />
+                  </div>
 
-            {/* Ownership Transfer Fields */}
-            {insuranceType === "نقل ملكية" && (
-              <>
-                <Input
-                  placeholder={translations[language].buyerName}
-                  value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
-                  className={`h-11 md:h-12 ${language === "ar" ? "text-right" : "text-left"} text-base md:text-lg border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] shadow-sm text-gray-900 font-medium`}
-                  dir={language === "ar" ? "rtl" : "ltr"}
-                  required
-                />
-                <Input
-                  type="tel"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  placeholder={translations[language].buyerIdNumber}
-                  value={buyerIdNumber}
-                  onChange={(e) => handleBuyerIdNumberChange(e.target.value)}
-                  className={`h-11 md:h-12 ${language === "ar" ? "text-right" : "text-left"} text-base md:text-lg border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] shadow-sm text-gray-900 font-medium`}
-                  dir={language === "ar" ? "rtl" : "ltr"}
-                  required
-                />
-              </>
-            )}
+                  <div>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={phoneNumber}
+                      onChange={(e) => handlePhoneNumberChange(e.target.value)}
+                      placeholder="رقم الهاتف"
+                      required
+                      className="w-full border-2 border-border/80 rounded-xl px-4 py-3 text-base bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-muted-foreground/70"
+                    />
+                  </div>
+                </div>
 
-            {/* Document Type */}
-            <div className="grid grid-cols-2 gap-2 md:gap-3">
-              <button
-                type="button"
-                onClick={() => setDocumentType("استمارة")}
-                className={`py-2.5 md:py-3.5 rounded-lg md:rounded-xl font-semibold text-base md:text-lg shadow-sm transition-all hover:shadow-md ${
-                  documentType === "استمارة"
-                    ? "bg-[#0a4a68] text-white hover:bg-[#083d57]"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {translations[language].form}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDocumentType("بطاقة جمركية")}
-                className={`py-2.5 md:py-3.5 rounded-lg md:rounded-xl font-semibold text-base md:text-lg shadow-sm transition-all hover:shadow-md ${
-                  documentType === "بطاقة جمركية"
-                    ? "bg-[#0a4a68] text-white hover:bg-[#083d57]"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                {translations[language].customsCard}
-              </button>
-            </div>
+                {/* Left Column (RTL) */}
+                <div className="space-y-5">
+                  <div>
+                    <p className="text-sm font-bold text-foreground mb-3">
+                      نوع تسجيل المركبة
+                    </p>
+                    <div className="flex items-center gap-6 flex-wrap">
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                            documentType === "استمارة"
+                              ? "border-primary"
+                              : "border-border group-hover:border-primary/50"
+                          }`}
+                        >
+                          {documentType === "استمارة" && (
+                            <div className="w-2.5 h-2.5 bg-primary rounded-full" />
+                          )}
+                        </div>
+                        <input
+                          type="radio"
+                          className="hidden"
+                          checked={documentType === "استمارة"}
+                          onChange={() => setDocumentType("استمارة")}
+                        />
+                        <span
+                          className={`text-sm font-semibold ${
+                            documentType === "استمارة"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          استمارة
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                            documentType === "بطاقة جمركية"
+                              ? "border-primary"
+                              : "border-border group-hover:border-primary/50"
+                          }`}
+                        >
+                          {documentType === "بطاقة جمركية" && (
+                            <div className="w-2.5 h-2.5 bg-primary rounded-full" />
+                          )}
+                        </div>
+                        <input
+                          type="radio"
+                          className="hidden"
+                          checked={documentType === "بطاقة جمركية"}
+                          onChange={() => setDocumentType("بطاقة جمركية")}
+                        />
+                        <span
+                          className={`text-sm font-semibold ${
+                            documentType === "بطاقة جمركية"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          بطاقة جمركية
+                        </span>
+                      </label>
+                    </div>
+                  </div>
 
-            {/* Serial Number */}
-            <Input
-              type="tel"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder={documentType === "بطاقة جمركية" ? translations[language].customsDeclarationNumber : translations[language].serialNumber}
-              value={serialNumber}
-              onChange={(e) => handleSerialNumberChange(e.target.value)}
-              className={`h-11 md:h-12 ${language === "ar" ? "text-right" : "text-left"} text-base md:text-lg border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] shadow-sm text-gray-900 font-medium`}
-              dir={language === "ar" ? "rtl" : "ltr"}
-              required
-            />
+                  <div>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={serialNumber}
+                      onChange={(e) => handleSerialNumberChange(e.target.value)}
+                      placeholder={
+                        documentType === "بطاقة جمركية"
+                          ? "رقم البيان الجمركي"
+                          : "الرقم التسلسلي"
+                      }
+                      required
+                      className="w-full border-2 border-border/80 rounded-xl px-4 py-3 text-base bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-muted-foreground/70"
+                    />
+                  </div>
 
-            {/* Captcha */}
-            <div className="border-2 rounded-lg md:rounded-xl p-3 md:p-4 bg-gray-50 shadow-sm">
-              <div className="flex items-center justify-between gap-2 md:gap-3">
-                <div
-                  className="flex items-center gap-1.5 md:gap-2 bg-white px-2 md:px-3 py-2 rounded-lg shadow-sm"
-                  dir="ltr"
-                >
-                  {captchaCode.split("").map((digit, index) => (
-                    <span
-                      key={index}
-                      className={`text-2xl md:text-3xl font-bold select-none ${
-                        index === 0
-                          ? "text-yellow-500"
-                          : index === 1
-                            ? "text-blue-600"
-                            : index === 2
-                              ? "text-green-600"
-                              : "text-green-500"
+                  {insuranceType === "نقل ملكية" && (
+                    <>
+                      <div>
+                        <input
+                          type="text"
+                          value={buyerName}
+                          onChange={(e) => setBuyerName(e.target.value)}
+                          placeholder="اسم المشتري"
+                          required
+                          className="w-full border-2 border-border/80 rounded-xl px-4 py-3 text-base bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-muted-foreground/70"
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={buyerIdNumber}
+                          onChange={(e) =>
+                            handleBuyerIdNumberChange(e.target.value)
+                          }
+                          placeholder="رقم هوية المشتري"
+                          required
+                          className="w-full border-2 border-border/80 rounded-xl px-4 py-3 text-base bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-muted-foreground/70"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Bottom Row: Captcha & Action */}
+              <div className="flex flex-col md:flex-row gap-6 items-stretch md:items-end justify-between pt-6 border-t border-border/50">
+                <div className="w-full md:w-auto flex-1 max-w-md">
+                  <div className="flex items-center gap-3 bg-muted/30 p-2 rounded-xl border border-border/50">
+                    <div
+                      className="flex items-center gap-1 bg-background px-3 py-2 rounded-lg shadow-sm"
+                      dir="ltr"
+                    >
+                      {captchaCode.split("").map((digit, index) => (
+                        <span
+                          key={index}
+                          className={`text-2xl font-bold select-none ${
+                            index === 0
+                              ? "text-yellow-500"
+                              : index === 1
+                                ? "text-blue-600"
+                                : index === 2
+                                  ? "text-green-600"
+                                  : "text-green-500"
+                          }`}
+                        >
+                          {digit}
+                        </span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={refreshCaptcha}
+                      className="text-muted-foreground hover:text-primary hover:rotate-180 transition-all duration-300 p-2"
+                      title="تحديث رمز التحقق"
+                    >
+                      <RefreshCw className="w-5 h-5" />
+                    </button>
+                    <input
+                      type="text"
+                      placeholder="رمز التحقق"
+                      value={captchaInput}
+                      onChange={(e) => {
+                        setCaptchaInput(e.target.value);
+                        setCaptchaError(false);
+                      }}
+                      required
+                      className={`border-2 rounded-lg px-3 py-2 text-base w-32 flex-1 bg-background text-foreground font-medium focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-center ${
+                        captchaError
+                          ? "border-destructive"
+                          : "border-border/80"
+                      }`}
+                    />
+                  </div>
+                  {captchaError && (
+                    <p className="text-destructive text-xs mt-2 font-semibold">
+                      رمز التحقق غير صحيح
+                    </p>
+                  )}
+                  <label className="flex items-start gap-3 mt-4 cursor-pointer group px-1">
+                    <div
+                      className={`mt-0.5 w-5 h-5 flex-shrink-0 rounded flex items-center justify-center border-2 transition-colors ${
+                        agreed
+                          ? "bg-primary border-primary text-primary-foreground"
+                          : "bg-background border-border group-hover:border-primary/50"
                       }`}
                     >
-                      {digit}
+                      {agreed && <Check className="w-3.5 h-3.5" />}
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => setAgreed(e.target.checked)}
+                      className="hidden"
+                    />
+                    <span className="text-xs text-muted-foreground font-medium leading-relaxed group-hover:text-foreground transition-colors">
+                      أوافق على منح شركة عناية الوسيط الحق في الاستعلام من شركة
+                      نجم و/أو مركز المعلومات الوطني عن بياناتي
                     </span>
-                  ))}
+                  </label>
+                </div>
+
+                <div className="w-full md:w-auto flex-shrink-0">
                   <button
-                    type="button"
-                    onClick={refreshCaptcha}
-                    className="w-8 h-8 md:w-9 md:h-9 bg-blue-500 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors shadow-sm ml-1 md:ml-2"
+                    type="submit"
+                    className="relative overflow-hidden bg-yellow-400 text-primary font-extrabold text-lg px-12 py-4 rounded-xl shadow-[0_8px_20px_-8px_rgba(234,179,8,0.5)] hover:shadow-[0_12px_24px_-8px_rgba(234,179,8,0.6)] hover:-translate-y-1 transition-all duration-300 w-full md:w-auto flex items-center justify-center gap-2 group hover:bg-yellow-500"
                   >
-                    <RefreshCw className="w-4 h-4 md:w-5 md:h-5 text-white" />
+                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2.5s_ease-in-out_infinite] bg-[length:200%_100%]" />
+                    <span className="relative z-10">إظهار العروض</span>
                   </button>
                 </div>
-                <Input
-                  placeholder={translations[language].verificationCode}
-                  value={captchaInput}
-                  onChange={(e) => {
-                    setCaptchaInput(e.target.value)
-                    setCaptchaError(false)
-                  }}
-                  className={`h-10 md:h-11 text-right text-base md:text-lg flex-1 border-2 rounded-lg md:rounded-xl focus:border-[#0a4a68] text-gray-900 font-medium ${
-                    captchaError ? "border-red-500 bg-red-50" : ""
-                  }`}
-                  dir="ltr"
-                  required
-                />
               </div>
-              {captchaError && (
-                <p className={`text-red-500 text-xs md:text-sm mt-2 ${language === "ar" ? "text-right" : "text-left"} font-semibold`}>
-                  {translations[language].incorrectCaptcha}
-                </p>
-              )}
-            </div>
+            </form>
+          </div>
+        </motion.div>
+      </section>
 
-            {/* Submit Button */}
-            <Button
-              type="submit"
-              className="w-full h-12 md:h-14 bg-yellow-500 hover:bg-yellow-600 text-[#0a4a68] font-bold text-lg md:text-xl rounded-lg md:rounded-xl shadow-lg hover:shadow-xl transition-all"
-            >
-              {translations[language].showOffers}
-            </Button>
-          </form>
-        </div>
+      {/* Floating Action Buttons */}
+      <div className="fixed right-6 bottom-6 z-40 flex flex-col gap-3">
+        <button
+          type="button"
+          className="w-14 h-14 bg-yellow-400 text-primary rounded-full flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-110 hover:-translate-y-1 transition-all duration-300 hover:bg-yellow-500"
+          title="راسلنا"
+        >
+          <MessageCircle className="w-6 h-6" />
+        </button>
+        <button
+          type="button"
+          className="w-14 h-14 bg-card text-card-foreground border border-border/80 rounded-full flex items-center justify-center shadow-md hover:shadow-xl hover:bg-primary hover:text-primary-foreground hover:border-primary hover:scale-110 hover:-translate-y-1 transition-all duration-300"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          title="بداية الصفحة"
+        >
+          <ArrowUp className="w-6 h-6" />
+        </button>
       </div>
     </div>
-  )
+  );
 }
